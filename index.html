@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>たびのしおり</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --text-sub: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding-bottom: 90px;
+    }
+
+    /* ヘッダー */
+    header {
+      background: var(--card);
+      padding: 16px 16px 0;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .trip-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .edit-hint {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      font-weight: normal;
+    }
+
+    .btn-icon-small {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    /* 日程タブ */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tab {
+      flex-shrink: 0;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .tab.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .tab-add {
+      background: var(--bg);
+      color: var(--primary);
+      border-style: dashed;
+    }
+
+    /* メインタイムライン */
+    main {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .day-section {
+      margin-bottom: 28px;
+    }
+
+    .day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+
+    .day-header h2 {
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .btn-delete-day {
+      background: none;
+      border: none;
+      color: var(--text-sub);
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .timeline {
+      position: relative;
+      padding-left: 20px;
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 8px;
+      bottom: 8px;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .item {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+      cursor: pointer;
+    }
+
+    .item::before {
+      content: "";
+      position: absolute;
+      left: -19px;
+      top: 18px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid var(--bg);
+    }
+
+    .item-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .item-time {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+      min-width: 46px;
+    }
+
+    .item-title {
+      font-size: 1rem;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .item-place {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--primary);
+      text-decoration: none;
+      background: var(--primary-light);
+      padding: 3px 8px;
+      border-radius: 6px;
+      margin-top: 4px;
+    }
+
+    .item-memo {
+      font-size: 0.85rem;
+      color: var(--text-sub);
+      margin-top: 6px;
+      white-space: pre-wrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-sub);
+      font-size: 0.9rem;
+    }
+
+    /* 追加ボタン（右下固定） */
+    .fab {
+      position: fixed;
+      right: 20px;
+      bottom: 24px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    /* モーダル */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      z-index: 50;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card);
+      width: 100%;
+      max-width: 600px;
+      border-radius: 20px 20px 0 0;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--text-sub);
+      cursor: pointer;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: #fff;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .cat-btn {
+      padding: 8px 4px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.8rem;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .cat-btn.selected {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      flex: 0.4;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-row">
+      <div class="trip-title" id="tripTitle" onclick="editTitle()">
+        <span id="titleText">京都・大阪 1泊2日</span>
+        <span class="edit-hint">✎</span>
+      </div>
+      <button class="btn-icon-small" onclick="resetSample()">初期化</button>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+
+  <main id="scheduleContainer"></main>
+
+  <button class="fab" onclick="openModal()" aria-label="予定を追加">＋</button>
+
+  <!-- 追加・編集モーダル -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBg(event)">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modalTitle">予定を追加</div>
+        <button class="btn-close" onclick="closeModal()">×</button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItem(event)">
+        <input type="hidden" id="editId">
+
+        <div class="form-group">
+          <label>日程</label>
+          <select id="inputDay" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label>時間</label>
+          <input type="time" id="inputTime" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label>種類</label>
+          <div class="category-grid" id="categoryGrid">
+            <button type="button" class="cat-btn selected" data-icon="🚃">🚃<br>移動</button>
+            <button type="button" class="cat-btn" data-icon="🍽️">🍽️<br>食事</button>
+            <button type="button" class="cat-btn" data-icon="📸">📸<br>観光</button>
+            <button type="button" class="cat-btn" data-icon="🏨">🏨<br>宿泊</button>
+            <button type="button" class="cat-btn" data-icon="📝">📝<br>他</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>予定のタイトル（必須）</label>
+          <input type="text" id="inputTitle" class="form-control" placeholder="例：新幹線で京都へ" required>
+        </div>
+
+        <div class="form-group">
+          <label>場所（Googleマップ連携用）</label>
+          <input type="text" id="inputPlace" class="form-control" placeholder="例：京都駅">
+        </div>
+
+        <div class="form-group">
+          <label>メモ（予約番号や持ち物など）</label>
+          <textarea id="inputMemo" class="form-control" rows="2" placeholder="例：7号車 12A"></textarea>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger" id="btnDelete" onclick="deleteItem()" style="display:none;">削除</button>
+          <button type="submit" class="btn btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'simple_travel_schedule_v1';
+
+    const defaultData = {
+      title: '京都 1泊2日の旅',
+      days: ['1日目', '2日目'],
+      items: [
+        { id: '1', dayIndex: 0, time: '09:00', icon: '🚃', title: '東京駅を出発（のぞみ）', place: '東京駅', memo: '自由席・駅弁を買う' },
+        { id: '2', dayIndex: 0, time: '11:15', icon: '🚃', title: '京都駅に到着', place: '京都駅', memo: 'コインロッカーに荷物を預ける' },
+        { id: '3', dayIndex: 0, time: '12:00', icon: '🍽️', title: 'ランチ（湯豆腐）', place: '南禅寺 順正', memo: '予約済み' },
+        { id: '4', dayIndex: 0, time: '14:00', icon: '📸', title: '清水寺〜二年坂さんぽ', place: '清水寺', memo: '歩きやすい靴で' },
+        { id: '5', dayIndex: 0, time: '18:00', icon: '🏨', title: 'ホテルチェックイン', place: '四条烏丸', memo: '' },
+        { id: '6', dayIndex: 1, time: '09:30', icon: '📸', title: '嵐山・渡月橋', place: '嵐山', memo: '午前中が空いていておすすめ' },
+        { id: '7', dayIndex: 1, time: '15:30', icon: '🚃', title: 'お土産を買って帰路へ', place: '京都駅', memo: '八ツ橋を買う' }
+      ]
+    };
+
+    let data = loadData();
+    let currentTab = 'all'; // 'all' または 0, 1, 2...
+    let selectedIcon = '🚃';
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function render() {
+      document.getElementById('titleText').textContent = data.title;
+      renderTabs();
+      renderSchedule();
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+
+      // 「すべて表示」タブ
+      const allBtn = document.createElement('button');
+      allBtn.className = 'tab' + (currentTab === 'all' ? ' active' : '');
+      allBtn.textContent = 'すべて表示';
+      allBtn.onclick = () => { currentTab = 'all'; render(); };
+      tabsEl.appendChild(allBtn);
+
+      // 各日程タブ
+      data.days.forEach((dayName, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (currentTab === idx ? ' active' : '');
+        btn.textContent = dayName;
+        btn.onclick = () => { currentTab = idx; render(); };
+        tabsEl.appendChild(btn);
+      });
+
+      // 日程追加タブ
+      const addBtn = document.createElement('button');
+      addBtn.className = 'tab tab-add';
+      addBtn.textContent = '＋ 日程';
+      addBtn.onclick = addDay;
+      tabsEl.appendChild(addBtn);
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById('scheduleContainer');
+      container.innerHTML = '';
+
+      const targetIndices = currentTab === 'all'
+        ? data.days.map((_, i) => i)
+        : [currentTab];
+
+      targetIndices.forEach(dayIdx => {
+        const dayItems = data.items
+          .filter(item => item.dayIndex === dayIdx)
+          .sort((a, b) => a.time.localeCompare(b.time));
+
+        const section = document.createElement('section');
+        section.className = 'day-section';
+
+        const header = document.createElement('div');
+        header.className = 'day-header';
+
+        const h2 = document.createElement('h2');
+        h2.textContent = data.days[dayIdx];
+        header.appendChild(h2);
+
+        if (data.days.length > 1) {
+          const delDayBtn = document.createElement('button');
+          delDayBtn.className = 'btn-delete-day';
+          delDayBtn.textContent = 'この日を削除';
+          delDayBtn.onclick = () => deleteDay(dayIdx);
+          header.appendChild(delDayBtn);
+        }
+
+        section.appendChild(header);
+
+        if (dayItems.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'empty-state';
+          empty.textContent = 'まだ予定がありません。右下の「＋」から追加できます。';
+          section.appendChild(empty);
+        } else {
+          const timeline = document.createElement('div');
+          timeline.className = 'timeline';
+
+          dayItems.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'item';
+            card.onclick = () => openModal(item);
+
+            const top = document.createElement('div');
+            top.className = 'item-top';
+
+            const timeEl = document.createElement('span');
+            timeEl.className = 'item-time';
+            timeEl.textContent = item.time;
+
+            const titleEl = document.createElement('span');
+            titleEl.className = 'item-title';
+            titleEl.textContent = `${item.icon} ${item.title}`;
+
+            top.appendChild(timeEl);
+            top.appendChild(titleEl);
+            card.appendChild(top);
+
+            if (item.place) {
+              const mapLink = document.createElement('a');
+              mapLink.className = 'item-place';
+              mapLink.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.place)}`;
+              mapLink.target = '_blank';
+              mapLink.rel = 'noopener noreferrer';
+              mapLink.textContent = `📍 ${item.place}`;
+              mapLink.onclick = (e) => e.stopPropagation(); // カードの編集モーダルが開かないようにする
+              card.appendChild(mapLink);
+            }
+
+            if (item.memo) {
+              const memoEl = document.createElement('div');
+              memoEl.className = 'item-memo';
+              memoEl.textContent = item.memo;
+              card.appendChild(memoEl);
+            }
+
+            timeline.appendChild(card);
+          });
+
+          section.appendChild(timeline);
+        }
+
+        container.appendChild(section);
+      });
+    }
+
+    function editTitle() {
+      const next = prompt('旅行のタイトルを入力してください', data.title);
+      if (next !== null && next.trim() !== '') {
+        data.title = next.trim();
+        saveData();
+        render();
+      }
+    }
+
+    function addDay() {
+      const nextNum = data.days.length + 1;
+      data.days.push(`${nextNum}日目`);
+      currentTab = data.days.length - 1;
+      saveData();
+      render();
+    }
+
+    function deleteDay(dayIdx) {
+      if (!confirm(`「${data.days[dayIdx]}」とその日の予定をすべて削除しますか？`)) return;
+      data.days.splice(dayIdx, 1);
+      data.items = data.items
+        .filter(item => item.dayIndex !== dayIdx)
+        .map(item => ({
+          ...item,
+          dayIndex: item.dayIndex > dayIdx ? item.dayIndex - 1 : item.dayIndex
+        }));
+      // 日程名を振り直す（1日目、2日目…）
+      data.days = data.days.map((_, i) => `${i + 1}日目`);
+      currentTab = 'all';
+      saveData();
+      render();
+    }
+
+    function resetSample() {
+      if (!confirm('現在の予定を消して、最初のサンプル状態に戻しますか？')) return;
+      data = JSON.parse(JSON.stringify(defaultData));
+      currentTab = 'all';
+      saveData();
+      render();
+    }
+
+    // カテゴリ選択
+    document.querySelectorAll('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedIcon = btn.dataset.icon;
+      });
+    });
+
+    function openModal(item = null) {
+      const daySelect = document.getElementById('inputDay');
+      daySelect.innerHTML = '';
+      data.days.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = d;
+        daySelect.appendChild(opt);
+      });
+
+      if (item) {
+        document.getElementById('modalTitle').textContent = '予定を編集';
+        document.getElementById('editId').value = item.id;
+        daySelect.value = item.dayIndex;
+        document.getElementById('inputTime').value = item.time;
+        document.getElementById('inputTitle').value = item.title;
+        document.getElementById('inputPlace').value = item.place || '';
+        document.getElementById('inputMemo').value = item.memo || '';
+        selectedIcon = item.icon || '🚃';
+        document.getElementById('btnDelete').style.display = 'block';
+      } else {
+        document.getElementById('modalTitle').textContent = '予定を追加';
+        document.getElementById('editId').value = '';
+        daySelect.value = currentTab === 'all' ? 0 : currentTab;
+        document.getElementById('inputTime').value = '10:00';
+        document.getElementById('inputTitle').value = '';
+        document.getElementById('inputPlace').value = '';
+        document.getElementById('inputMemo').value = '';
+        selectedIcon = '🚃';
+        document.getElementById('btnDelete').style.display = 'none';
+      }
+
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.classList.toggle('selected', b.dataset.icon === selectedIcon);
+      });
+
+      document.getElementById('modalOverlay').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('open');
+    }
+
+    function closeModalOnBg(e) {
+      if (e.target.id === 'modalOverlay') closeModal();
+    }
+
+    function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const newItem = {
+        id: id || String(Date.now()),
+        dayIndex: Number(document.getElementById('inputDay').value),
+        time: document.getElementById('inputTime').value,
+        icon: selectedIcon,
+        title: document.getElementById('inputTitle').value.trim(),
+        place: document.getElementById('inputPlace').value.trim(),
+        memo: document.getElementById('inputMemo').value.trim()
+      };
+
+      if (id) {
+        const idx = data.items.findIndex(item => item.id === id);
+        if (idx !== -1) data.items[idx] = newItem;
+      } else {
+        data.items.push(newItem);
+      }
+
+      saveData();
+      closeModal();
+      render();
+    }
+
+    function deleteItem() {
+      const id = document.getElementById('editId').value;
+      if (!id) return;
+      if (!confirm('この予定を削除しますか？')) return;
+      data.items = data.items.filter(item => item.id !== id);
+      saveData();
+      closeModal();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
